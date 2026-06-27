@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.ItemMapper">
+
+    <!-- ========== 備品 ========== -->
+
+    <sql id="itemColumns">
+        id, name, category, unit, total_quantity, available_quantity,
+        remark, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectItemPage" resultType="Item">
+        SELECT <include refid="itemColumns"/> FROM items
+        WHERE is_deleted = 0
+        <if test="category != null and category != ''">AND category = #{category}</if>
+        <if test="keyword != null and keyword != ''">AND name LIKE CONCAT('%', #{keyword}, '%')</if>
+        ORDER BY created_at DESC LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countItemPage" resultType="long">
+        SELECT COUNT(*) FROM items WHERE is_deleted = 0
+        <if test="category != null and category != ''">AND category = #{category}</if>
+        <if test="keyword != null and keyword != ''">AND name LIKE CONCAT('%', #{keyword}, '%')</if>
+    </select>
+
+    <select id="selectItemById" resultType="Item">
+        SELECT <include refid="itemColumns"/> FROM items WHERE id = #{id}
+    </select>
+
+    <insert id="insertItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO items (name, category, unit, total_quantity, available_quantity, remark, created_at, updated_at)
+        VALUES (#{name}, #{category}, #{unit}, #{totalQuantity}, #{totalQuantity}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <update id="updateItem">
+        UPDATE items SET
+            name = #{name}, category = #{category}, unit = #{unit},
+            total_quantity = #{totalQuantity}, remark = #{remark}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="deleteItemById">
+        UPDATE items SET is_deleted = 1, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectLowStockItems" resultType="Item">
+        SELECT <include refid="itemColumns"/> FROM items
+        WHERE is_deleted = 0
+          AND total_quantity > 0
+          AND available_quantity * 100 / total_quantity &lt;= #{threshold}
+        ORDER BY available_quantity ASC
+    </select>
+
+    <update id="updateItemQuantity">
+        UPDATE items SET available_quantity = #{availableQuantity}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM items WHERE is_deleted = 0
+    </select>
+
+    <!-- ========== 入出庫記録 ========== -->
+
+    <insert id="insertTransaction" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO inventory_transactions
+            (item_id, transaction_type, quantity, related_occupancy_id,
+             related_room_id, remark, created_at)
+        VALUES (#{itemId}, #{transactionType}, #{quantity}, #{relatedOccupancyId},
+                #{relatedRoomId}, #{remark}, NOW())
+    </insert>
+
+    <select id="selectTransactionsByItemId" resultType="InventoryTransaction">
+        SELECT * FROM inventory_transactions WHERE item_id = #{itemId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- ========== 部屋備品 ========== -->
+
+    <select id="selectRoomItemsByRoomId" resultType="RoomItem">
+        SELECT * FROM room_items WHERE room_id = #{roomId}
+    </select>
+
+    <select id="selectRoomItem" resultType="RoomItem">
+        SELECT * FROM room_items WHERE room_id = #{roomId} AND item_id = #{itemId}
+    </select>
+
+    <insert id="insertRoomItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO room_items (room_id, item_id, quantity, status, created_at, updated_at)
+        VALUES (#{roomId}, #{itemId}, #{quantity}, 'active', NOW(), NOW())
+    </insert>
+
+    <update id="updateRoomItem">
+        UPDATE room_items SET
+            quantity = #{quantity}, status = #{status}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteRoomItem">
+        DELETE FROM room_items WHERE id = #{id}
+    </delete>
+</mapper>

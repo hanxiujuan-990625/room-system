@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.RoomMapper">
+
+    <sql id="allColumns">
+        id, dormitory_id, name, floor, area, capacity, status, room_type, has_aircon, rent,
+        is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectPage" resultType="Room">
+        SELECT <include refid="allColumns"/>
+        FROM rooms
+        WHERE is_deleted = 0
+        <if test="dormitoryId != null">AND dormitory_id = #{dormitoryId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY dormitory_id ASC, created_at ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM rooms WHERE is_deleted = 0
+        <if test="dormitoryId != null">AND dormitory_id = #{dormitoryId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+    </select>
+
+    <select id="selectById" resultType="Room">
+        SELECT <include refid="allColumns"/> FROM rooms WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO rooms (dormitory_id, name, floor, area, capacity, status, room_type, has_aircon, rent, created_at, updated_at)
+        VALUES (#{dormitoryId}, #{name}, #{floor}, #{area}, #{capacity},
+                COALESCE(#{status}, 'available'), #{roomType}, #{hasAircon}, #{rent}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE rooms SET
+            dormitory_id = #{dormitoryId}, name = #{name}, floor = #{floor}, area = #{area},
+            capacity = #{capacity}, status = #{status}, room_type = #{roomType}, has_aircon = #{hasAircon},
+            rent = #{rent}, updated_at = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE rooms SET is_deleted = 1, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectVacant" resultType="Room">
+        SELECT <include refid="allColumns"/>
+        FROM rooms
+        WHERE is_deleted = 0 AND status = 'available'
+        <if test="dormitoryId != null">AND dormitory_id = #{dormitoryId}</if>
+        <if test="hasAircon != null">AND has_aircon = #{hasAircon}</if>
+        ORDER BY dormitory_id ASC, created_at ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countVacant" resultType="long">
+        SELECT COUNT(*) FROM rooms WHERE is_deleted = 0 AND status = 'available'
+        <if test="dormitoryId != null">AND dormitory_id = #{dormitoryId}</if>
+        <if test="hasAircon != null">AND has_aircon = #{hasAircon}</if>
+    </select>
+
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM rooms WHERE is_deleted = 0
+    </select>
+
+    <select id="selectByStatus" resultType="Room">
+        SELECT <include refid="allColumns"/> FROM rooms
+        WHERE is_deleted = 0 AND status = #{status}
+    </select>
+
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(*) FROM rooms WHERE is_deleted = 0 AND status = #{status}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE rooms SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateAllToAvailable">
+        UPDATE rooms SET status = 'available', updated_at = NOW()
+    </update>
+
+    <select id="selectByDormitoryId" resultType="Room">
+        SELECT <include refid="allColumns"/> FROM rooms
+        WHERE is_deleted = 0 AND dormitory_id = #{dormitoryId}
+    </select>
+</mapper>

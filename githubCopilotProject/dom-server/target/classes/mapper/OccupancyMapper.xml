@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.OccupancyMapper">
+
+    <!-- ========== 入居申請 ========== -->
+
+    <sql id="appColumns">
+        id, resident_id, application_type, preferred_dormitory_type, preferred_room_id,
+        expected_date, expected_check_out_date, reason, status, reviewer_comment, reviewed_by,
+        reviewed_at, created_at, updated_at
+    </sql>
+
+    <select id="selectApplicationPage" resultType="MoveInApplication">
+        SELECT <include refid="appColumns"/>
+        FROM move_in_applications
+        WHERE 1=1
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY created_at DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countApplicationPage" resultType="long">
+        SELECT COUNT(*) FROM move_in_applications
+        WHERE 1=1
+        <if test="status != null and status != ''">AND status = #{status}</if>
+    </select>
+
+    <select id="selectApplicationById" resultType="MoveInApplication">
+        SELECT <include refid="appColumns"/> FROM move_in_applications WHERE id = #{id}
+    </select>
+
+    <insert id="insertApplication" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO move_in_applications
+            (resident_id, application_type, preferred_dormitory_type, preferred_room_id,
+             expected_date, expected_check_out_date, reason, status, created_at, updated_at)
+        VALUES (#{residentId}, #{applicationType}, #{preferredDormitoryType}, #{preferredRoomId},
+                #{expectedDate}, #{expectedCheckOutDate}, #{reason}, 'pending', NOW(), NOW())
+    </insert>
+
+    <update id="updateApplicationStatus">
+        UPDATE move_in_applications
+        SET status = #{status},
+            reviewer_comment = #{reviewerComment},
+            reviewed_by = #{reviewedBy},
+            reviewed_at = #{reviewedAt}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateApplication">
+        UPDATE move_in_applications
+        SET resident_id = #{residentId},
+            application_type = #{applicationType},
+            preferred_dormitory_type = #{preferredDormitoryType},
+            preferred_room_id = #{preferredRoomId},
+            expected_date = #{expectedDate},
+            expected_check_out_date = #{expectedCheckOutDate},
+            reason = #{reason},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteApplicationById">
+        DELETE FROM move_in_applications WHERE id = #{id}
+    </delete>
+
+    <!-- ========== 入退履歴 ========== -->
+
+    <sql id="occColumns">
+        id, resident_id, room_id, check_in_date, check_out_date,
+        first_dormitory_date, check_out_reason, status, approved_by,
+        approved_at, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectOccupancyPage" resultType="OccupancyHistory">
+        SELECT <include refid="occColumns"/>
+        FROM occupancy_history
+        WHERE is_deleted = 0
+        <if test="residentId != null">AND resident_id = #{residentId}</if>
+        <if test="roomId != null">AND room_id = #{roomId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="q != null and q != ''">
+            AND resident_id IN (SELECT id FROM residents WHERE name LIKE CONCAT('%', #{q}, '%') OR employee_id LIKE CONCAT('%', #{q}, '%'))
+        </if>
+        ORDER BY created_at DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countOccupancyPage" resultType="long">
+        SELECT COUNT(*) FROM occupancy_history WHERE is_deleted = 0
+        <if test="residentId != null">AND resident_id = #{residentId}</if>
+        <if test="roomId != null">AND room_id = #{roomId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="q != null and q != ''">
+            AND resident_id IN (SELECT id FROM residents WHERE name LIKE CONCAT('%', #{q}, '%') OR employee_id LIKE CONCAT('%', #{q}, '%'))
+        </if>
+    </select>
+
+    <select id="selectOccupancyById" resultType="OccupancyHistory">
+        SELECT <include refid="occColumns"/> FROM occupancy_history WHERE id = #{id}
+    </select>
+
+    <insert id="insertOccupancy" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO occupancy_history
+            (resident_id, room_id, check_in_date, first_dormitory_date, status, approved_by, approved_at, created_at, updated_at)
+        VALUES (#{residentId}, #{roomId}, #{checkInDate}, #{firstDormitoryDate}, #{status}, #{approvedBy}, #{approvedAt}, NOW(), NOW())
+    </insert>
+
+    <update id="checkoutOccupancy">
+        UPDATE occupancy_history
+        SET check_out_date = #{checkOutDate},
+            check_out_reason = #{checkOutReason},
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="deleteAllOccupancyHistory">
+        UPDATE occupancy_history
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE is_deleted = 0
+    </update>
+
+    <select id="countActiveOccupancy" resultType="long">
+        SELECT COUNT(*) FROM occupancy_history
+        WHERE is_deleted = 0 AND status = 'active'
+    </select>
+
+    <select id="countActiveByRoomId" resultType="long">
+        SELECT COUNT(*) FROM occupancy_history
+        WHERE room_id = #{roomId} AND is_deleted = 0 AND status = 'active'
+    </select>
+
+    <select id="selectByDateRange" resultType="OccupancyHistory">
+        SELECT <include refid="occColumns"/> FROM occupancy_history
+        WHERE is_deleted = 0
+          AND (check_in_date BETWEEN #{startDate} AND #{endDate}
+               OR (check_out_date BETWEEN #{startDate} AND #{endDate}))
+    </select>
+</mapper>

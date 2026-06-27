@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.ImportMapper">
+
+    <sql id="jobColumns">
+        id, job_id, file_name, import_type, total_rows, success_rows,
+        error_rows, status, error_detail, created_by, created_at, updated_at
+    </sql>
+
+    <select id="selectJobPage" resultType="ImportJob">
+        SELECT <include refid="jobColumns"/> FROM import_jobs
+        WHERE 1=1
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY created_at DESC LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countJobPage" resultType="long">
+        SELECT COUNT(*) FROM import_jobs
+        WHERE 1=1
+        <if test="status != null and status != ''">AND status = #{status}</if>
+    </select>
+
+    <select id="selectJobById" resultType="ImportJob">
+        SELECT <include refid="jobColumns"/> FROM import_jobs WHERE id = #{id}
+    </select>
+
+    <select id="selectJobByJobId" resultType="ImportJob">
+        SELECT <include refid="jobColumns"/> FROM import_jobs WHERE job_id = #{jobId}
+    </select>
+
+    <insert id="insertJob" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO import_jobs (job_id, file_name, import_type, total_rows,
+                                 status, created_by, created_at, updated_at)
+        VALUES (#{jobId}, #{fileName}, #{importType}, #{totalRows},
+                'pending', #{createdBy}, NOW(), NOW())
+    </insert>
+
+    <update id="updateJobStatus">
+        UPDATE import_jobs SET
+            status = #{status}, success_rows = #{successRows},
+            error_rows = #{errorRows}, error_detail = #{errorDetail},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- ========== マッピング ========== -->
+
+    <select id="selectMappingsByType" resultType="ImportMapping">
+        SELECT * FROM import_mappings WHERE import_type = #{importType}
+    </select>
+
+    <delete id="deleteMappingsByType">
+        DELETE FROM import_mappings WHERE import_type = #{importType}
+    </delete>
+
+    <insert id="insertMapping">
+        INSERT INTO import_mappings (import_type, source_column, target_field, is_required, default_value, created_at)
+        VALUES (#{importType}, #{sourceColumn}, #{targetField}, #{isRequired}, #{defaultValue}, NOW())
+    </insert>
+</mapper>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.DormitoryMapper">
+
+    <!-- 寮情報全カラム -->
+    <sql id="allColumns">
+        id, name, address, layout, dormitory_type, total_rooms, remark,
+        is_deleted, created_at, updated_at
+    </sql>
+
+    <!-- 分页查询 -->
+    <select id="selectPage" resultType="Dormitory">
+        SELECT <include refid="allColumns"/>
+        FROM dormitories
+        WHERE is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%')
+                 OR address LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY created_at DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM dormitories
+        WHERE is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%')
+                 OR address LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </select>
+
+    <!-- 查询所有 -->
+    <select id="selectAll" resultType="Dormitory">
+        SELECT <include refid="allColumns"/>
+        FROM dormitories
+        WHERE is_deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="Dormitory">
+        SELECT <include refid="allColumns"/>
+        FROM dormitories
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dormitories (name, address, layout, dormitory_type, remark, created_at, updated_at)
+        VALUES (#{name}, #{address}, #{layout}, #{dormitoryType}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        UPDATE dormitories
+        SET name = #{name},
+            address = #{address},
+            layout = #{layout},
+            dormitory_type = #{dormitoryType},
+            remark = #{remark},
+            updated_at = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE dormitories
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计总寮数 -->
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM dormitories WHERE is_deleted = 0
+    </select>
+</mapper>

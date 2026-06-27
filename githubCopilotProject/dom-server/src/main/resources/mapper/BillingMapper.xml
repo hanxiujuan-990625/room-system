@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.mapper.BillingMapper">
+
+    <!-- ========== 費用規則 ========== -->
+
+    <sql id="feeColumns">
+        id, rule_name, room_type, base_price_per_sqm, dormitory_type,
+        effective_from, effective_to, is_active, created_at, updated_at
+    </sql>
+
+    <select id="selectFeeRulePage" resultType="FeeRule">
+        SELECT <include refid="feeColumns"/> FROM fee_rules
+        ORDER BY created_at DESC LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFeeRulePage" resultType="long">
+        SELECT COUNT(*) FROM fee_rules
+    </select>
+
+    <select id="selectFeeRuleById" resultType="FeeRule">
+        SELECT <include refid="feeColumns"/> FROM fee_rules WHERE id = #{id}
+    </select>
+
+    <insert id="insertFeeRule" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO fee_rules (rule_name, room_type, base_price_per_sqm, dormitory_type,
+                               effective_from, effective_to, is_active, created_at, updated_at)
+        VALUES (#{ruleName}, #{roomType}, #{basePricePerSqm}, #{dormitoryType},
+                #{effectiveFrom}, #{effectiveTo}, COALESCE(#{isActive}, 1), NOW(), NOW())
+    </insert>
+
+    <update id="updateFeeRule">
+        UPDATE fee_rules SET
+            rule_name = #{ruleName}, room_type = #{roomType},
+            base_price_per_sqm = #{basePricePerSqm}, dormitory_type = #{dormitoryType},
+            effective_from = #{effectiveFrom}, effective_to = #{effectiveTo},
+            is_active = #{isActive}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectActiveFeeRules" resultType="FeeRule">
+        SELECT <include refid="feeColumns"/> FROM fee_rules
+        WHERE is_active = 1
+          AND (effective_from IS NULL OR effective_from &lt;= CURDATE())
+          AND (effective_to IS NULL OR effective_to &gt;= CURDATE())
+    </select>
+
+    <!-- ========== 請求書 ========== -->
+
+    <sql id="billColumns">
+        id, resident_id, occupancy_id, billing_year, billing_month, amount,
+        days_count, room_area, unit_price, calculation_detail, status,
+        confirmed_by, confirmed_at, remark, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectBillPage" resultType="Bill">
+        SELECT <include refid="billColumns"/> FROM bills
+        WHERE is_deleted = 0
+        <if test="residentId != null">AND resident_id = #{residentId}</if>
+        <if test="year != null">AND billing_year = #{year}</if>
+        <if test="month != null">AND billing_month = #{month}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY created_at DESC LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countBillPage" resultType="long">
+        SELECT COUNT(*) FROM bills WHERE is_deleted = 0
+        <if test="residentId != null">AND resident_id = #{residentId}</if>
+        <if test="year != null">AND billing_year = #{year}</if>
+        <if test="month != null">AND billing_month = #{month}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+    </select>
+
+    <select id="selectBillById" resultType="Bill">
+        SELECT <include refid="billColumns"/> FROM bills WHERE id = #{id}
+    </select>
+
+    <insert id="insertBill" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bills (resident_id, occupancy_id, billing_year, billing_month,
+                           amount, days_count, room_area, unit_price, calculation_detail,
+                           status, created_at, updated_at)
+        VALUES (#{residentId}, #{occupancyId}, #{billingYear}, #{billingMonth},
+                #{amount}, #{daysCount}, #{roomArea}, #{unitPrice}, #{calculationDetail},
+                'unconfirmed', NOW(), NOW())
+    </insert>
+
+    <update id="updateBillStatus">
+        UPDATE bills SET
+            status = #{status}, confirmed_by = #{confirmedBy},
+            confirmed_at = #{confirmedAt}, remark = #{remark}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectBillsByMonth" resultType="Bill">
+        SELECT <include refid="billColumns"/> FROM bills
+        WHERE is_deleted = 0 AND billing_year = #{year} AND billing_month = #{month}
+    </select>
+
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM bills WHERE is_deleted = 0
+    </select>
+
+    <!-- ========== 支払い記録 ========== -->
+
+    <sql id="payColumns">
+        id, bill_id, paid_amount, paid_at, payment_method, remark, created_at
+    </sql>
+
+    <select id="selectPaymentPage" resultType="Payment">
+        SELECT <include refid="payColumns"/> FROM payments
+        ORDER BY created_at DESC LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPaymentPage" resultType="long">
+        SELECT COUNT(*) FROM payments
+    </select>
+
+    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payments (bill_id, paid_amount, paid_at, payment_method, remark, created_at)
+        VALUES (#{billId}, #{paidAmount}, #{paidAt}, #{paymentMethod}, #{remark}, NOW())
+    </insert>
+</mapper>
